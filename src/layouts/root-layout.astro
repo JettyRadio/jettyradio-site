@@ -80,11 +80,6 @@ const { title } = Astro.props
                 const vv = window.visualViewport
                 if (!vv) return
 
-                // Gap to leave between the frame and the keyboard, and how far the frame
-                // may drift from that before we correct it.
-                const KEYBOARD_GAP = 12
-                const TOLERANCE = 24
-
                 // Visual viewport height with no keyboard on screen. It never includes the
                 // keyboard, so comparing against it says whether the keyboard is up.
                 let baseline = vv.height
@@ -92,10 +87,6 @@ const { title } = Astro.props
                 let spacerHeight = 0
                 let frameRequest = 0
                 let settle = 0
-                let suppressUntil = 0
-                let touchStartY = null
-                let correctionWindow = 0
-                let corrections = 0
 
                 const setSpacer = (height) => {
                     height = Math.max(0, Math.ceil(height))
@@ -139,9 +130,9 @@ const { title } = Astro.props
                     if (!frame) return
 
                     const hidden = frameGap(frame)
-                    if (hidden <= TOLERANCE) return
+                    if (hidden <= 4) return
 
-                    const needed = hidden + KEYBOARD_GAP
+                    const needed = hidden + 12
                     const scrolled = window.scrollY + needed
                     const room = Math.max(
                         document.documentElement.scrollHeight,
@@ -155,31 +146,6 @@ const { title } = Astro.props
                         setSpacer(Math.min(spacerHeight + (scrolled - maxScroll), cap))
                     }
                     window.scrollBy(0, needed)
-                }
-
-                // The browser scrolls the page itself to reveal a newly focused field, and
-                // for a field buried inside an iframe it overshoots badly: tapping the chat
-                // box's second input (name, then message) can push the frame hundreds of
-                // pixels above the keyboard. Pull the page back so the frame sits just above
-                // the keyboard again.
-                const pullFrameBackDown = () => {
-                    if (!keyboardUp() || Date.now() < suppressUntil) return
-
-                    const frame = focusedFrame()
-                    if (!frame) return
-
-                    const hidden = frameGap(frame)
-                    if (hidden >= -TOLERANCE) return
-
-                    // Guard against a browser that keeps re-scrolling after each correction.
-                    const now = Date.now()
-                    if (now > correctionWindow) {
-                        correctionWindow = now + 600
-                        corrections = 0
-                    }
-                    if (corrections++ >= 3) return
-
-                    window.scrollBy(0, hidden + KEYBOARD_GAP)
                 }
 
                 const schedule = () => {
@@ -201,7 +167,6 @@ const { title } = Astro.props
                 // viewport resize at all, and on WebKit the keyboard can open without one
                 // too, so also poll briefly after any focus change.
                 document.addEventListener('focusin', () => {
-                    suppressUntil = 0
                     for (const delay of [60, 180, 400, 700]) {
                         setTimeout(revealFocusedFrame, delay)
                     }
@@ -212,27 +177,6 @@ const { title } = Astro.props
                     baseline = Math.max(vv.height, window.innerHeight)
                     schedule()
                 })
-
-                window.addEventListener('scroll', pullFrameBackDown, { passive: true })
-                vv.addEventListener('scroll', pullFrameBackDown, { passive: true })
-
-                // Leave deliberate drags alone: only the browser's own jumps are undone.
-                document.addEventListener(
-                    'touchstart',
-                    (event) => {
-                        touchStartY = event.touches[0] ? event.touches[0].clientY : null
-                    },
-                    { passive: true },
-                )
-                document.addEventListener(
-                    'touchmove',
-                    (event) => {
-                        const y = event.touches[0] ? event.touches[0].clientY : null
-                        if (touchStartY === null || y === null) return
-                        if (Math.abs(y - touchStartY) > 12) suppressUntil = Date.now() + 1500
-                    },
-                    { passive: true },
-                )
 
                 // ClientRouter swaps the page body, taking the spacer with it.
                 document.addEventListener('astro:after-swap', () => {
