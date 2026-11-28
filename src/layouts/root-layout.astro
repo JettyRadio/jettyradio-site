@@ -22,6 +22,38 @@ const { title } = Astro.props
         <meta name="apple-mobile-web-app-title" content="Jetty Radio" />
         <link rel="manifest" href="/site.webmanifest" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <script is:inline>
+            // iOS Safari auto-zooms the page whenever a focused input's font size is
+            // under 16px, and that includes inputs inside cross-origin iframes such as
+            // the Cbox chat (its message box inherits a 12px font size). The zoom never
+            // resets, so the caret ends up hidden behind the keyboard.
+            //
+            // WebKit clamps that auto-zoom to the viewport's `maximum-scale`, so pinning
+            // it to 1 stops the zoom for the whole page, iframes included. It is applied
+            // on iOS only: iOS still allows manual pinch zoom (Safari ignores
+            // maximum-scale for user gestures), while Android Chrome honours it strictly
+            // and would lose pinch zoom, so there it is left alone.
+            ;(() => {
+                const isIOS =
+                    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+                if (!isIOS) return
+
+                const preventFocusZoom = () => {
+                    const meta = document.querySelector('meta[name="viewport"]')
+                    if (!meta) return
+                    meta.setAttribute(
+                        'content',
+                        'width=device-width, initial-scale=1.0, maximum-scale=1',
+                    )
+                }
+
+                preventFocusZoom()
+                // ClientRouter re-renders <head> on every client-side navigation, which
+                // restores the original meta tag, so re-apply it after each swap.
+                document.addEventListener('astro:after-swap', preventFocusZoom)
+            })()
+        </script>
         <meta name="generator" content={Astro.generator} />
         <title>{title}</title>
         <slot name="head" />
