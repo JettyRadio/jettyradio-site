@@ -21,7 +21,10 @@ const { title } = Astro.props
         />
         <meta name="apple-mobile-web-app-title" content="Jetty Radio" />
         <link rel="manifest" href="/site.webmanifest" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content"
+        />
         <script is:inline>
             // iOS Safari auto-zooms the page whenever a focused input's font size is
             // under 16px, and that includes inputs inside cross-origin iframes such as
@@ -44,7 +47,7 @@ const { title } = Astro.props
                     if (!meta) return
                     meta.setAttribute(
                         'content',
-                        'width=device-width, initial-scale=1.0, maximum-scale=1',
+                        'width=device-width, initial-scale=1.0, maximum-scale=1, interactive-widget=resizes-content',
                     )
                 }
 
@@ -52,6 +55,46 @@ const { title } = Astro.props
                 // ClientRouter re-renders <head> on every client-side navigation, which
                 // restores the original meta tag, so re-apply it after each swap.
                 document.addEventListener('astro:after-swap', preventFocusZoom)
+            })()
+        </script>
+        <script is:inline>
+            // Chromium (unlike iOS Safari) slides the on-screen keyboard over the page
+            // instead of resizing it, so nothing is scrolled into view when you focus a
+            // field inside a cross-origin iframe (the Cbox chat box, the embedded
+            // calendar) -- the input ends up behind the keyboard.
+            //
+            // `interactive-widget=resizes-content` in the viewport meta above makes
+            // Chromium shrink the layout viewport like iOS does, which gives the page
+            // the scroll room it needs. This listener is what actually scrolls: focus
+            // inside a cross-origin iframe leaves the iframe element as the page's
+            // activeElement, so we cannot look inside it, but we do know where its
+            // bottom edge is, and the chat input lives at the bottom.
+            ;(() => {
+                const vv = window.visualViewport
+                if (!vv) return
+
+                let queued = false
+
+                const revealFocusedFrame = () => {
+                    queued = false
+                    const active = document.activeElement
+                    if (!active || active.tagName !== 'IFRAME') return
+
+                    // Both rects are in layout-viewport space; the keyboard covers
+                    // everything below the bottom of the visual viewport.
+                    const rect = active.getBoundingClientRect()
+                    const visibleBottom = vv.offsetTop + vv.height
+                    const hidden = rect.bottom - visibleBottom
+                    if (hidden > 4) window.scrollBy(0, hidden + 12)
+                }
+
+                // The keyboard animates open over a few hundred ms and fires a resize
+                // event per frame; do the work once per frame instead of per event.
+                vv.addEventListener('resize', () => {
+                    if (queued) return
+                    queued = true
+                    requestAnimationFrame(revealFocusedFrame)
+                })
             })()
         </script>
         <meta name="generator" content={Astro.generator} />
