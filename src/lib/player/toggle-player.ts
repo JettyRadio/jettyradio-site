@@ -1,13 +1,17 @@
 import { loadLiveRadioPlayer } from '.'
 import { getIsLive } from './is-live'
 import { setIsPlaying } from './is-playing'
-export const togglePlayer = (onlyOn: boolean = false) => {
-  const transBtn = document.getElementById(
-    'transport-button',
-  ) as HTMLButtonElement
-  const audio = document.getElementById('audio') as HTMLAudioElement
-  const liveAudio = document.getElementById('audio-live') as HTMLAudioElement
+
+const getPlayerElements = () => ({
+  transBtn: document.getElementById('transport-button') as HTMLButtonElement,
+  audio: document.getElementById('audio') as HTMLAudioElement,
+  liveAudio: document.getElementById('audio-live') as HTMLAudioElement,
+})
+
+export const playPlayer = () => {
+  const { transBtn, audio, liveAudio } = getPlayerElements()
   const isLive = getIsLive()
+
   if (isLive) {
     if (!liveAudio.src) {
       loadLiveRadioPlayer()
@@ -17,10 +21,6 @@ export const togglePlayer = (onlyOn: boolean = false) => {
       setIsPlaying(true)
       liveAudio.play()
       transBtn.classList.add('playing')
-    } else if (!onlyOn) {
-      setIsPlaying(false)
-      liveAudio.pause()
-      transBtn.classList.remove('playing')
     }
   } else {
     liveAudio.pause()
@@ -28,10 +28,27 @@ export const togglePlayer = (onlyOn: boolean = false) => {
       setIsPlaying(true)
       audio.play()
       transBtn.classList.add('playing')
-    } else if (!onlyOn) {
-      setIsPlaying(false)
-      audio.pause()
-      transBtn.classList.remove('playing')
     }
+  }
+}
+
+export const pausePlayer = () => {
+  const { transBtn, audio, liveAudio } = getPlayerElements()
+  audio.pause()
+  liveAudio.pause()
+  setIsPlaying(false)
+  transBtn.classList.remove('playing')
+}
+
+export const togglePlayer = (onlyOn: boolean = false) => {
+  const isLive = getIsLive()
+  const source = isLive
+    ? (document.getElementById('audio-live') as HTMLAudioElement)
+    : (document.getElementById('audio') as HTMLAudioElement)
+
+  if (source.paused) {
+    playPlayer()
+  } else if (!onlyOn) {
+    pausePlayer()
   }
 }
