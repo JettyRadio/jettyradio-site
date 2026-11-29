@@ -111,9 +111,12 @@ import Visualizer from './visualizer.astro'
     display: flex;
     align-items: center;
     gap: 8px;
+    font-family: inherit;
+    font-size: 13px;
     border-radius: 30px;
     border: 1px solid #999;
-    padding: 8px 12px;
+    /* 1px less than the borderless pills so the outer box matches */
+    padding: 7px 11px;
     cursor: pointer;
   }
   #listen-live-button:hover {

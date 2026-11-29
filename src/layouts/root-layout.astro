@@ -1,5 +1,8 @@
 ---
 import '../styles.css'
+// Verbatim-inlined in <head>: it must run before anything can be focused on iOS.
+// The keyboard-reveal module below is bundled normally and only registers listeners.
+import iosViewportScript from '../lib/dom/ios-viewport.js?raw'
 const { title } = Astro.props
 ---
 
@@ -21,7 +24,14 @@ const { title } = Astro.props
         />
         <meta name="apple-mobile-web-app-title" content="Jetty Radio" />
         <link rel="manifest" href="/site.webmanifest" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content"
+        />
+        <script is:inline set:html={iosViewportScript} />
+        <script>
+            import '../lib/dom/keyboard-reveal'
+        </script>
         <meta name="generator" content={Astro.generator} />
         <title>{title}</title>
         <slot name="head" />
