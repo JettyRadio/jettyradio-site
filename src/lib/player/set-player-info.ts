@@ -1,3 +1,5 @@
+import { setMediaSessionTrack } from './media-session'
+
 type SetPlayerInfoArgs = {
   thumbnail: string
   title: string
@@ -27,4 +29,9 @@ export const setPlayerInfo = ({
   djEl.textContent = dj
   thumbnailEl.src = thumbnail
   listenerEl.textContent = `${listeners} ${listeners === 1 ? 'listener' : 'listeners'}`
+  setMediaSessionTrack({
+    title,
+    artist: dj,
+    artwork: thumbnail,
+  })
 }
