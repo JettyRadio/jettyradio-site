@@ -1,17 +1,24 @@
 ---
 import { Icon } from 'astro-icon/components'
-import { formatShowDate, getDjSlug } from '../utils'
+import Setlist from './setlist.astro'
+import ShowDetails from './show-details.astro'
+import { getEpisodeHref } from '../lib/azuracast/episode-url'
+import type { Show as ShowData } from '../lib/azuracast/types'
+
 interface Props {
-  djs: string[]
-  title: string
-  date: Date
-  setlist: string
-  image: string
-  downloadLink: string
+  show: ShowData
   variant?: 'list' | 'card'
-  duration?: string
+  href?: string | null
 }
-const { djs, title, date, setlist, image, downloadLink, variant = 'list', duration } = Astro.props
+
+const {
+  show,
+  variant = 'list',
+  href = getEpisodeHref(show),
+} = Astro.props
+const title = (show.title || '').trim() || 'Untitled episode'
+const artists = show.artists.map((artist) => artist.trim()).filter(Boolean)
+const djLabel = artists.join(' & ')
 ---
 
 <style lang="scss" define:vars={{ thumbnailSize: '130px' }}>
@@ -78,34 +85,12 @@ const { djs, title, date, setlist, image, downloadLink, variant = 'list', durati
     justify-content: space-between;
     min-height: var(--thumbnailSize);
   }
-  .show-date {
-    font-size: 0.75em;
-    font-style: italic;
-    color: #aaa;
-  }
-  .dj {
-    a {
-      font-size: 0.8em;
-      color: #ccc;
-    }
-  }
   .details {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     line-height: 1.25;
     gap: 2px;
-  }
-  .setlist {
-    padding-block: 8px;
-    summary {
-      cursor: pointer;
-      font-size: 0.8em;
-    }
-
-    pre {
-      font-size: 12px;
-    }
   }
   .button-group {
     display: flex;
@@ -171,19 +156,6 @@ const { djs, title, date, setlist, image, downloadLink, variant = 'list', durati
       gap: 20px;
     }
     .details { gap: 10px; }
-    .show-date {
-      color: #bbbbbb;
-      font-size: 0.8125rem;
-      font-style: normal;
-    }
-    .show-title {
-      font-family: Georgia, serif;
-      font-size: 1.5rem;
-      line-height: 1.15;
-      overflow-wrap: anywhere;
-    }
-    .dj { margin-top: 8px; }
-    .dj a { font-size: 0.875rem; color: #eeeeee; }
     .button-group {
       align-items: center;
       border-top: 1px solid #ffffff20;
@@ -191,10 +163,7 @@ const { djs, title, date, setlist, image, downloadLink, variant = 'list', durati
     }
     .icon-button { width: 40px; height: 40px; border-color: #ffffff40; }
     .duration { margin-left: auto; color: #bbbbbb; font-size: 0.8125rem; font-family: monospace; }
-    .setlist { width: 100%; }
-    .setlist summary { font-size: 0.875rem; }
-    .setlist pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.875rem; }
-    :is(button, a, summary):focus-visible { outline: 2px solid #eeeeee; outline-offset: 4px; }
+    :is(button, a):focus-visible { outline: 2px solid #eeeeee; outline-offset: 4px; }
     .transport-button:focus-visible { outline-offset: -4px; }
   }
 </style>
@@ -202,82 +171,56 @@ const { djs, title, date, setlist, image, downloadLink, variant = 'list', durati
   <div class="thumbnail-container">
     <button
       class="play-show-btn transport-button"
+      data-play-show
       aria-label={`Play ${title}`}
-      data-src={downloadLink}
-      data-thumbnail={image}
+      data-src={show.download}
+      data-thumbnail={show.art}
       data-title={title}
-      data-dj={djs.join(' & ')}
+      data-dj={djLabel}
       ><span><Icon name="play" size="30" /></span></button
     >
 
-    <img src={image || '/apple-touch-icon.png'} class="thumbnail" alt="" loading="lazy" />
+    <img
+      src={show.art || '/apple-touch-icon.png'}
+      class="thumbnail"
+      alt=""
+      loading="lazy"
+    />
   </div>
   <div class="show-content">
     <div class="details">
-      <div class="show-date">{formatShowDate(date)}</div>
-      <div class="title">
-        {variant === 'card' ? <h2 class="show-title">{title}</h2> : <div class="show-title">{title}</div>}
-        <div class="dj">
-          {
-            djs.map((dj, i) => (
-              <>
-                <a class="link" href={`/dj/${getDjSlug(dj)}`}>
-                  {dj}
-                </a>
-                {i < djs.length - 1 && ', '}
-              </>
-            ))
-          }
-        </div>
-      </div>
-      {
-        setlist && (
-          <details class="setlist">
-            <summary>Setlist</summary>
-            <pre>{setlist}</pre>
-          </details>
-        )
-      }
+      <ShowDetails
+        show={show}
+        variant={variant}
+        titleAs={variant === 'card' ? 'h2' : 'div'}
+        titleHref={href ?? undefined}
+      />
+      <Setlist setlist={show.setlist} variant={variant} collapsible />
     </div>
     <div class="button-group">
-      <a class="download icon-button" aria-label={`Download ${title}`} href={downloadLink}
+      <a
+        class="download icon-button"
+        aria-label={`Download ${title}`}
+        href={show.download}
         ><Icon name="download" size="18" /></a
       >
       <button
         class="play-show-btn icon-button"
+        data-play-show
         aria-label={`Play ${title}`}
-        data-src={downloadLink}
-        data-thumbnail={image}
+        data-src={show.download}
+        data-thumbnail={show.art}
         data-title={title}
-        data-dj={djs.join(' & ')}><Icon name="play" /></button
+        data-dj={djLabel}><Icon name="play" /></button
       >
-      {duration && <span class="duration" aria-label={`Duration ${duration}`}>{duration}</span>}
+      {
+        variant === 'card' && show.length_text && (
+          <span class="duration">
+            <span class="sr-only">Duration:</span>{' '}
+            {show.length_text}
+          </span>
+        )
+      }
     </div>
   </div>
 </div>
-<script>
-  import {
-    loadPlayer,
-    togglePlayer,
-    setPlayerInfo,
-    unloadLiveRadioInfo,
-  } from '../lib/player'
-  function setupButtons() {
-    document.querySelectorAll('.play-show-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const data = (btn as HTMLElement).dataset
-        unloadLiveRadioInfo()
-        loadPlayer(data.src ?? '')
-        setPlayerInfo({
-          thumbnail: data.thumbnail ?? '',
-          title: data.title ?? '',
-          dj: data.dj ?? '',
-          live: false,
-        })
-        togglePlayer(true)
-      })
-    })
-  }
-
-  document.addEventListener('astro:page-load', setupButtons)
-</script>

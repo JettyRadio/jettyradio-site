@@ -1,0 +1,105 @@
+---
+import MainLayout from '../../layouts/main-layout.astro'
+import EpisodePlay from '../../components/episode-play.astro'
+import Setlist from '../../components/setlist.astro'
+import ShowDetails from '../../components/show-details.astro'
+import { getArchiveIndex } from '../../lib/azuracast/archive-index'
+import { formatShowDate } from '../../utils'
+import type { Show } from '../../lib/azuracast/types'
+
+export async function getStaticPaths() {
+    const { episodesBySlug } = await getArchiveIndex()
+    return [...episodesBySlug].map(([slug, episode]) => ({
+        params: { slug },
+        props: { episode },
+    }))
+}
+
+interface Props {
+    episode: Show
+}
+
+const { episode } = Astro.props
+const title = (episode.title || '').trim() || 'Untitled episode'
+const artists = episode.artists.map((artist) => artist.trim()).filter(Boolean)
+const description = `${title}${artists.length ? ` by ${artists.join(' & ')}` : ''}, aired ${formatShowDate(episode.date)}.`
+const artwork = episode.art || '/apple-touch-icon.png'
+---
+
+<MainLayout title={`${title} | Jetty Radio`} wide>
+    <Fragment slot="head">
+        <meta name="description" content={description} />
+    </Fragment>
+    <div class="episode-content">
+        <article class="episode-page">
+            <img
+                class="episode-art"
+                src={artwork}
+                alt={`Album art for ${title}`}
+            />
+            <div class="episode-summary">
+                <ShowDetails
+                    show={episode}
+                    titleAs="h1"
+                    variant="detail"
+                />
+                <div class="episode-actions">
+                    <EpisodePlay show={episode} />
+                </div>
+            </div>
+        </article>
+        {
+            episode.setlist.trim() && (
+                <Setlist
+                    setlist={episode.setlist}
+                    variant="detail"
+                    heading="Setlist"
+                />
+            )
+        }
+    </div>
+</MainLayout>
+
+<style>
+    .episode-content {
+        width: 100%;
+        max-width: 920px;
+        margin: 0 auto;
+    }
+    .episode-page {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: clamp(20px, 3vw, 28px);
+        padding-bottom: 32px;
+    }
+    .episode-art {
+        display: block;
+        width: 100%;
+        max-width: 280px;
+        aspect-ratio: 1;
+        object-fit: cover;
+        background: #292929;
+        border: 1px solid #ffffff25;
+    }
+    .episode-summary {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        min-width: 0;
+        text-align: center;
+    }
+    .episode-summary :global(.show-details) {
+        align-items: center;
+        text-align: center;
+    }
+    .episode-actions {
+        margin-top: 20px;
+    }
+    .episode-content :global(.setlist.detail) {
+        width: 100%;
+        max-width: 640px;
+        margin-inline: auto;
+    }
+</style>

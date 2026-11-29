@@ -1,0 +1,144 @@
+---
+import { formatShowDate, getDjSlug } from '../utils'
+import type { Show } from '../lib/azuracast/types'
+
+interface Props {
+  show: Show
+  titleAs?: 'h1' | 'h2' | 'div'
+  titleHref?: string
+  variant?: 'list' | 'card' | 'detail'
+  dateLabel?: string
+}
+
+const {
+  show,
+  titleAs = 'div',
+  titleHref,
+  variant = 'list',
+  dateLabel,
+} = Astro.props
+
+const TitleTag = titleAs
+const title = (show.title || '').trim() || 'Untitled episode'
+const artists = show.artists.map((artist) => artist.trim()).filter(Boolean)
+const isoDate = [
+  show.date.getFullYear(),
+  String(show.date.getMonth() + 1).padStart(2, '0'),
+  String(show.date.getDate()).padStart(2, '0'),
+].join('-')
+---
+
+<div class:list={['show-details', variant]}>
+  <div class="show-date">
+    {dateLabel && <span class="show-date-label">{dateLabel}</span>}
+    <time datetime={isoDate}>{formatShowDate(show.date)}</time>
+  </div>
+  <TitleTag class="show-title">
+    {
+      titleHref
+        ? <a class="show-title-link" href={titleHref}>{title}</a>
+        : title
+    }
+  </TitleTag>
+  {
+    artists.length > 0 && (
+      <div class="dj">
+        {artists.map((dj, index) => (
+          <>
+            <a
+              class="link"
+              href={`/dj/${encodeURIComponent(getDjSlug(dj))}`}
+            >
+              {dj}
+            </a>
+            {index < artists.length - 1 && ', '}
+          </>
+        ))}
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .show-details {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    width: 100%;
+    line-height: 1.25;
+  }
+  .show-date {
+    font-size: 0.75em;
+    font-style: italic;
+    color: #aaa;
+  }
+  .show-date-label {
+    margin-right: 0.35em;
+    color: #bbb;
+    font-style: normal;
+  }
+  .show-title {
+    margin: 0;
+    font: inherit;
+    overflow-wrap: anywhere;
+  }
+  .show-title-link {
+    color: inherit;
+    text-decoration: none;
+    text-underline-offset: 4px;
+  }
+  .show-title-link:hover {
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 1px;
+  }
+  .show-title-link:focus-visible {
+    outline: 1px solid #eeeeee;
+    outline-offset: 3px;
+  }
+  .dj a {
+    font-size: 0.8em;
+    color: #ccc;
+  }
+  .show-details.card {
+    gap: 10px;
+  }
+  .show-details.card .show-date {
+    color: #bbb;
+    font-size: 0.8125rem;
+    font-style: normal;
+  }
+  .show-details.card .show-title {
+    font-family: Georgia, serif;
+    font-size: 1.5rem;
+    line-height: 1.15;
+  }
+  .show-details.card .dj a {
+    font-size: 0.875rem;
+    color: #eeeeee;
+  }
+  .show-details.detail {
+    gap: 14px;
+  }
+  .show-details.detail .show-date {
+    color: #bbb;
+    font-size: 12px;
+    font-style: italic;
+  }
+  .show-details.detail .show-date-label {
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .show-details.detail .show-title {
+    font-family: Georgia, serif;
+    font-size: 24px;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .show-details.detail .dj a {
+    font-size: 1rem;
+    color: #eeeeee;
+  }
+</style>
