@@ -5,7 +5,7 @@
     "@clerk/astro": "^4.1.33",
     "@flowjs/flow.js": "^2.14.1",
     "@tailwindcss/vite": "^4.3.1",
-    "astro": "^7.4.13",
+    "astro": "~7.3.8",
     "astro-icon": "^1.2.0",
     "daisyui": "^5.5.23",
     "date-fns": "^4.4.0",
