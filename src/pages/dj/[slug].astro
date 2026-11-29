@@ -25,8 +25,11 @@ const { shows, dj } = Astro.props
     <h2 class="page-title">{dj}</h2>
   <RouteLinks label="Explore Jetty" links={[{"href": "/archive", "label": "All archives"}, {"href": "/schedule", "label": "Upcoming shows"}]} />
     {
-        shows.map((show) => (
-            <Show show={show} />
+        shows.map((show, index) => (
+            <Show
+                show={show}
+                eager={index === 0 ? 'priority' : index < 3 ? 'eager' : undefined}
+            />
         ))
     }
 </MainLayout>

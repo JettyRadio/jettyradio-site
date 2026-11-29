@@ -19,8 +19,11 @@ const { shows } = await getArchiveIndex()
   <h2 class="page-title">Archives</h2>
   <RouteLinks label="Explore Jetty" links={[{"href": "/schedule", "label": "Find the next broadcast"}, {"href": "/", "label": "Listen live"}]} />
   {
-    shows.map((show) => (
-      <Show show={show} />
+    shows.map((show, index) => (
+      <Show
+        show={show}
+        eager={index === 0 ? 'priority' : index < 3 ? 'eager' : undefined}
+      />
     ))
   }
 </MainLayout>
