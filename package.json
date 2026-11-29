@@ -21,6 +21,7 @@
     "dev": "node scripts/local.mjs dev",
     "dev:site": "astro dev",
     "build": "astro build",
+    "og:default": "node scripts/og-default.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "test": "bun test"

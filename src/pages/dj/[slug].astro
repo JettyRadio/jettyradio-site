@@ -19,9 +19,14 @@ interface Props {
 }
 
 const { shows, dj } = Astro.props
+// Each DJ page used to share one title, so they competed for the same result.
+const episodeCount = `${shows.length} archived ${shows.length === 1 ? 'episode' : 'episodes'}`
 ---
 
-<MainLayout title="Archive | Jetty Radio">
+<MainLayout
+    title={`${dj} | Jetty Radio`}
+    description={`Listen to ${episodeCount} from ${dj} in the Jetty Radio archive, Santa Cruz.`}
+>
     <h2 class="page-title">{dj}</h2>
   <RouteLinks label="Explore Jetty" links={[{"href": "/archive", "label": "All archives"}, {"href": "/schedule", "label": "Upcoming shows"}]} />
     {
