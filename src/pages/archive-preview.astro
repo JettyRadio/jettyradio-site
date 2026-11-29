@@ -44,12 +44,16 @@ const { shows, djs } = await getArchiveIndex()
     </div>
 
     <ul class="archive-grid" aria-label="Archived recordings">
-      {shows.map((show) => (
+      {shows.map((show, index) => (
         <li
           data-search={[show.title, ...show.artists, show.setlist].join(' ')}
           data-artists={JSON.stringify(show.artists.map(getDjSlug))}
         >
-          <Show show={show} variant="card" />
+          <Show
+            show={show}
+            variant="card"
+            eager={index === 0 ? 'priority' : index < 3 ? 'eager' : undefined}
+          />
         </li>
       ))}
     </ul>

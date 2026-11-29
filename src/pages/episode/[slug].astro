@@ -1,4 +1,5 @@
 ---
+import { Image } from 'astro:assets'
 import MainLayout from '../../layouts/main-layout.astro'
 import EpisodePlay from '../../components/episode-play.astro'
 import Setlist from '../../components/setlist.astro'
@@ -24,18 +25,42 @@ const title = (episode.title || '').trim() || 'Untitled episode'
 const artists = episode.artists.map((artist) => artist.trim()).filter(Boolean)
 const description = `${title}${artists.length ? ` by ${artists.join(' & ')}` : ''}, aired ${formatShowDate(episode.date)}.`
 const artwork = episode.art || '/apple-touch-icon.png'
+
+// Share the AzuraCast upload as-is: it is already an absolute, cache-busted square JPEG
+// (1080–1280px), so nothing extra lands in `dist/`.
+//
+// Do NOT swap this for `getImage()`: resolving it during prerendering makes Astro build
+// its image service in a fresh module graph, which imports @clerk/astro's
+// before-hydration script; that script touches `document` and the whole build fails with
+// "Could not load the image service astro/assets/services/sharp".
+const hasArtwork = /^https?:\/\//.test(episode.art)
+const shareImage = hasArtwork
+    ? {
+          src: episode.art,
+          type: 'image/jpeg',
+          alt: `Album art for ${title}`,
+      }
+    : undefined
 ---
 
-<MainLayout title={`${title} | Jetty Radio`} wide>
-    <Fragment slot="head">
-        <meta name="description" content={description} />
-    </Fragment>
+<MainLayout
+    title={`${title} | Jetty Radio`}
+    description={description}
+    image={shareImage}
+    type="article"
+    wide
+>
     <div class="episode-content">
         <article class="episode-page">
-            <img
+            <Image
                 class="episode-art"
                 src={artwork}
+                width={280}
+                height={280}
+                densities={[1, 2]}
+                quality={72}
                 alt={`Album art for ${title}`}
+                priority
             />
             <div class="episode-summary">
                 <ShowDetails

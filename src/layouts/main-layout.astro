@@ -3,10 +3,15 @@ import Header from '../components/header.astro'
 import Player from '../components/new-player.astro'
 import { ClientRouter } from 'astro:transitions'
 import RootLayout from './root-layout.astro'
-const { title, wide = false } = Astro.props
+const { title, wide = false, description, image, type } = Astro.props
 ---
 
-<RootLayout title={title}>
+<RootLayout
+  title={title}
+  description={description}
+  image={image}
+  type={type}
+>
   <slot name="head" slot="head" />
   <div class="flex flex-col items-center">
     <Header />

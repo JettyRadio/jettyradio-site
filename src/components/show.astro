@@ -1,4 +1,5 @@
 ---
+import { Image } from 'astro:assets'
 import { Icon } from 'astro-icon/components'
 import Setlist from './setlist.astro'
 import ShowDetails from './show-details.astro'
@@ -9,16 +10,31 @@ interface Props {
   show: ShowData
   variant?: 'list' | 'card'
   href?: string | null
+  /**
+   * Set on above-the-fold thumbnails: `priority` for the single largest one,
+   * `eager` for the rest of the first row. Everything else stays lazy.
+   */
+  eager?: 'priority' | 'eager'
 }
 
 const {
   show,
   variant = 'list',
   href = getEpisodeHref(show),
+  eager,
 } = Astro.props
 const title = (show.title || '').trim() || 'Untitled episode'
 const artists = show.artists.map((artist) => artist.trim()).filter(Boolean)
 const djLabel = artists.join(' & ')
+
+// AzuraCast serves the original 1280×1280 upload; let Astro emit small variants instead.
+const thumbnailSize = variant === 'card' ? 350 : 130
+const eagerAttributes =
+  eager === 'priority'
+    ? { priority: true }
+    : eager === 'eager'
+      ? { loading: 'eager' as const, fetchpriority: 'high' }
+      : {}
 ---
 
 <style lang="scss" define:vars={{ thumbnailSize: '130px' }}>
@@ -43,6 +59,7 @@ const djLabel = artists.join(' & ')
   .thumbnail {
     width: var(--thumbnailSize);
     height: var(--thumbnailSize);
+    object-fit: cover;
   }
   .thumbnail-container {
     position: relative;
@@ -180,11 +197,15 @@ const djLabel = artists.join(' & ')
       ><span><Icon name="play" size="30" /></span></button
     >
 
-    <img
+    <Image
       src={show.art || '/apple-touch-icon.png'}
+      width={thumbnailSize}
+      height={thumbnailSize}
+      densities={[1, 2]}
+      quality={72}
       class="thumbnail"
       alt=""
-      loading="lazy"
+      {...eagerAttributes}
     />
   </div>
   <div class="show-content">
