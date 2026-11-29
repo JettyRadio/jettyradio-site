@@ -1,6 +1,7 @@
 ---
 import Header from '../components/header.astro'
 import Player from '../components/new-player.astro'
+import TetrapodAscii from '../components/tetrapod-ascii.astro'
 import { ClientRouter } from 'astro:transitions'
 import RootLayout from './root-layout.astro'
 const { title, wide = false, description, image, type } = Astro.props
@@ -19,6 +20,16 @@ const { title, wide = false, description, image, type } = Astro.props
     <main class:list={['column', { wide }]}>
       <slot />
     </main>
+    <footer class="site-footer">
+      <TetrapodAscii
+        cols={60}
+        rows={30}
+        speedY={0.45}
+        speedX={0.3}
+        color="var(--jetty-text-subtle)"
+        fontSize="6px"
+      />
+    </footer>
     <ClientRouter />
   </div>
   <script>
@@ -32,5 +43,13 @@ const { title, wide = false, description, image, type } = Astro.props
   main.wide {
     max-width: 1120px;
     padding-inline: 24px;
+  }
+
+  .site-footer {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    padding: 8px 16px 32px;
+    opacity: 0.6;
   }
 </style>

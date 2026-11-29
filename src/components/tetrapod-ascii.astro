@@ -1,0 +1,242 @@
+---
+/**
+ * Rotating 3D tetrapod drawn as ASCII art.
+ *
+ * The first frame is rendered at build time, so the art is in the HTML (and
+ * already at its final size) before the animation script runs. Behaviour is
+ * passed to the client script as `data-*` attributes, which means several
+ * instances can coexist on one page and each animates independently.
+ */
+import {
+    clampInt,
+    DEFAULT_COLS,
+    DEFAULT_FPS,
+    DEFAULT_ROWS,
+    DEFAULT_SPEED_Y,
+    DEFAULT_TILT_X,
+    DEFAULT_TILT_Y,
+    MAX_COLS,
+    MAX_FPS,
+    MAX_ROWS,
+    MIN_COLS,
+    MIN_FPS,
+    MIN_ROWS,
+    renderFrame,
+} from '../lib/tetrapod/render'
+
+interface Props {
+    /** Characters per row. */
+    cols?: number
+    /** Number of character rows. */
+    rows?: number
+    /** Frame cap in frames per second. */
+    fps?: number
+    /** Rotation speed per axis, in radians per second. */
+    speedX?: number
+    speedY?: number
+    speedZ?: number
+    /** Starting angle per axis, in radians. */
+    tiltX?: number
+    tiltY?: number
+    tiltZ?: number
+    /** Any CSS color; defaults to the inherited text color. */
+    color?: string
+    /** Any CSS font-size; the default is `10px`. */
+    fontSize?: string
+    /** Any CSS line-height; the default is `1`. */
+    lineHeight?: string | number
+    /** Any CSS letter-spacing; the default is `0`. */
+    letterSpacing?: string
+    /** Extra classes for the `<pre>`. */
+    class?: string
+    /** Accessible description of the art. */
+    ariaLabel?: string
+}
+
+const {
+    cols = DEFAULT_COLS,
+    rows = DEFAULT_ROWS,
+    fps = DEFAULT_FPS,
+    speedX = 0,
+    speedY = DEFAULT_SPEED_Y,
+    speedZ = 0,
+    tiltX = DEFAULT_TILT_X,
+    tiltY = DEFAULT_TILT_Y,
+    tiltZ = 0,
+    color,
+    fontSize,
+    lineHeight,
+    letterSpacing,
+    class: className,
+    ariaLabel = 'Rotating ASCII art of a concrete tetrapod',
+} = Astro.props
+
+// Clamped the same way the client script clamps its data attributes, so the
+// build-time frame always matches what the animation starts from.
+const gridCols = clampInt(cols, MIN_COLS, MAX_COLS)
+const gridRows = clampInt(rows, MIN_ROWS, MAX_ROWS)
+const frameFps = clampInt(fps, MIN_FPS, MAX_FPS)
+
+const frame = renderFrame(tiltX, tiltY, tiltZ, gridCols, gridRows)
+
+const style = {
+    ...(color ? { color } : {}),
+    ...(fontSize ? { 'font-size': fontSize } : {}),
+    ...(lineHeight ? { 'line-height': String(lineHeight) } : {}),
+    ...(letterSpacing ? { 'letter-spacing': letterSpacing } : {}),
+}
+---
+
+<pre
+    class:list={['tetrapod-ascii', className]}
+    data-tetrapod
+    data-cols={gridCols}
+    data-rows={gridRows}
+    data-fps={frameFps}
+    data-speed-x={speedX}
+    data-speed-y={speedY}
+    data-speed-z={speedZ}
+    data-tilt-x={tiltX}
+    data-tilt-y={tiltY}
+    data-tilt-z={tiltZ}
+    style={style}
+    role="img"
+    aria-label={ariaLabel}>{frame}</pre>
+
+<style>
+    .tetrapod-ascii {
+        margin: 0;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 10px;
+        line-height: 1;
+        letter-spacing: 0;
+        font-variant-ligatures: none;
+        white-space: pre;
+        user-select: none;
+    }
+</style>
+
+<script>
+    import {
+        clampInt,
+        DEFAULT_COLS,
+        DEFAULT_FPS,
+        DEFAULT_ROWS,
+        DEFAULT_SPEED_Y,
+        DEFAULT_TILT_X,
+        DEFAULT_TILT_Y,
+        MAX_COLS,
+        MAX_FPS,
+        MAX_ROWS,
+        MIN_COLS,
+        MIN_FPS,
+        MIN_ROWS,
+        renderFrame,
+    } from '../lib/tetrapod/render'
+
+    /** Reads a `data-*` value, falling back when it is missing or not a number. */
+    const readNumber = (el: HTMLElement, key: string, fallback: number) => {
+        const raw = el.dataset[key]
+        if (raw === undefined || raw === '') return fallback
+        const value = Number.parseFloat(raw)
+        return Number.isFinite(value) ? value : fallback
+    }
+
+    /** Carries the stop function once an element has an animation loop. */
+    type MountedElement = HTMLElement & { __jettyTetrapodStop?: () => void }
+
+    /** Starts animating one `<pre data-tetrapod>` and returns a stop function. */
+    function mount(pre: HTMLElement): () => void {
+        const cols = clampInt(
+            readNumber(pre, 'cols', DEFAULT_COLS),
+            MIN_COLS,
+            MAX_COLS,
+        )
+        const rows = clampInt(
+            readNumber(pre, 'rows', DEFAULT_ROWS),
+            MIN_ROWS,
+            MAX_ROWS,
+        )
+        const fps = clampInt(readNumber(pre, 'fps', DEFAULT_FPS), MIN_FPS, MAX_FPS)
+        const speedX = readNumber(pre, 'speedX', 0)
+        const speedY = readNumber(pre, 'speedY', DEFAULT_SPEED_Y)
+        const speedZ = readNumber(pre, 'speedZ', 0)
+        let ax = readNumber(pre, 'tiltX', DEFAULT_TILT_X)
+        let ay = readNumber(pre, 'tiltY', DEFAULT_TILT_Y)
+        let az = readNumber(pre, 'tiltZ', 0)
+
+        const frameMs = 1000 / fps
+        const draw = () => {
+            pre.textContent = renderFrame(ax, ay, az, cols, rows)
+        }
+
+        const reducedMotion =
+            window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ??
+            false
+
+        // The build already rendered this frame; only redraw if it is missing.
+        if (reducedMotion) {
+            if (!pre.textContent) draw()
+            return () => {}
+        }
+
+        let raf = 0
+        let last = 0
+        let visible = true
+        let stopped = false
+
+        const loop = (now: number) => {
+            if (stopped) return
+            if (!pre.isConnected) {
+                stop()
+                return
+            }
+            raf = requestAnimationFrame(loop)
+            if (!visible) return
+            const delta = now - last
+            if (delta < frameMs) return
+            last = now
+            const seconds = Math.min(delta, 100) / 1000
+            ax += speedX * seconds
+            ay += speedY * seconds
+            az += speedZ * seconds
+            draw()
+        }
+
+        let observer: IntersectionObserver | undefined
+        if ('IntersectionObserver' in window) {
+            observer = new IntersectionObserver((entries) => {
+                visible = entries[entries.length - 1].isIntersecting
+            })
+            observer.observe(pre)
+        }
+
+        function stop() {
+            stopped = true
+            if (raf) cancelAnimationFrame(raf)
+            raf = 0
+            observer?.disconnect()
+        }
+
+        last = performance.now()
+        raf = requestAnimationFrame(loop)
+        return stop
+    }
+
+    /** Mounts every tetrapod on the current page. Safe to call repeatedly. */
+    function init() {
+        const targets =
+            document.querySelectorAll<MountedElement>('pre[data-tetrapod]')
+        for (const target of targets) {
+            if (target.__jettyTetrapodStop) continue
+            target.__jettyTetrapodStop = mount(target)
+        }
+    }
+
+    const scope = window as typeof window & { __jettyTetrapod?: boolean }
+    if (!scope.__jettyTetrapod) {
+        scope.__jettyTetrapod = true
+        document.addEventListener('astro:page-load', init)
+    }
+    init()
+</script>
