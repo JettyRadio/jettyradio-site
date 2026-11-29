@@ -1,9 +1,9 @@
 ---
 import { siteFlowEnabled } from '../lib/features'
-interface Props { label: string; links: { href: string; label: string }[] }
-const { label, links } = Astro.props
+interface Props { label: string; links: { href: string; label: string }[]; always?: boolean }
+const { label, links, always = false } = Astro.props
 ---
-{siteFlowEnabled && <nav class="route-links" aria-label={label}>
+{(always || siteFlowEnabled) && <nav class="route-links" aria-label={label}>
     {links.map((link, index) => <>{index > 0 && <span aria-hidden="true">𒀭</span>}<a href={link.href}>{link.label}</a></>)}
 </nav>}
 <style>

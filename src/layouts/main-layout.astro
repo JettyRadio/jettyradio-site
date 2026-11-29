@@ -16,6 +16,11 @@ const { title, wide = false } = Astro.props
     </main>
     <ClientRouter />
   </div>
+  <script>
+    import { initPlayShowButtons } from '../lib/player/play-show'
+
+    initPlayShowButtons()
+  </script>
 </RootLayout>
 
 <style>

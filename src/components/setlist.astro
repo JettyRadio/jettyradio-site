@@ -1,0 +1,73 @@
+---
+interface Props {
+  setlist: string
+  collapsible?: boolean
+  heading?: string
+  variant?: 'list' | 'card' | 'detail'
+}
+
+const {
+  setlist,
+  collapsible = false,
+  heading = 'Setlist',
+  variant = 'list',
+} = Astro.props
+const text = setlist.trim()
+---
+
+{
+  text && (
+    collapsible ? (
+      <details class:list={['setlist', variant]}>
+        <summary>{heading}</summary>
+        <pre>{text}</pre>
+      </details>
+    ) : (
+      <section class:list={['setlist', variant]} aria-label={heading}>
+        <h2>{heading}</h2>
+        <pre>{text}</pre>
+      </section>
+    )
+  )
+}
+
+<style>
+  .setlist {
+    width: 100%;
+    padding-block: 8px;
+  }
+  .setlist summary {
+    cursor: pointer;
+    font-size: 0.8em;
+  }
+  .setlist summary:focus-visible {
+    outline: 2px solid #eeeeee;
+    outline-offset: 4px;
+  }
+  .setlist pre {
+    margin: 0;
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .setlist.card summary {
+    font-size: 0.875rem;
+  }
+  .setlist.card pre {
+    font-size: 0.875rem;
+  }
+  .setlist.detail {
+    padding-top: 32px;
+    border-top: 1px solid #ffffff25;
+  }
+  .setlist.detail h2 {
+    margin: 0 0 16px;
+    font-family: Georgia, serif;
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+  .setlist.detail pre {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+</style>

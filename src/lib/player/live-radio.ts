@@ -29,7 +29,7 @@ const setLiveRadioInfo = (np: NowPlaying) => {
   })
 }
 
-let unbind: () => {}
+let unbind: (() => void) | undefined
 
 export const loadLiveRadioInfo = async () => {
   const scrubberContainer = document.getElementById(
@@ -46,7 +46,7 @@ export const loadLiveRadioInfo = async () => {
 }
 
 // We unload to prevent the web socket from causing the title/other elements from being updated
-export const unloadLiveRadioInfo = () => unbind()
+export const unloadLiveRadioInfo = () => unbind?.()
 
 export const loadLiveRadioPlayer = () => {
   const audio = document.getElementById('audio-live') as HTMLAudioElement

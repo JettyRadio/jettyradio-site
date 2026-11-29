@@ -1,15 +1,9 @@
 ---
 import Show from '../components/show.astro'
 import MainLayout from '../layouts/main-layout.astro'
-import { getArchives } from '../lib/azuracast/get-archives'
+import { getArchiveIndex } from '../lib/azuracast/archive-index'
 import { getDjSlug } from '../utils'
-const archives = await getArchives()
-archives.sort((a, b) => b.date.getTime() - a.date.getTime())
-const artists = new Map<string, string>()
-for (const artist of archives.flatMap((show) => show.artists).filter(Boolean)) {
-  if (!artists.has(getDjSlug(artist))) artists.set(getDjSlug(artist), artist)
-}
-const artistOptions = [...artists].sort((a, b) => a[1].localeCompare(b[1]))
+const { shows, djs } = await getArchiveIndex()
 ---
 
 <MainLayout title="Archive Preview | Jetty Radio" wide>
@@ -31,7 +25,7 @@ const artistOptions = [...artists].sort((a, b) => a[1].localeCompare(b[1]))
         <span>DJ</span>
         <select name="dj">
           <option value="">All DJs</option>
-          {artistOptions.map(([slug, artist]) => <option value={slug}>{artist}</option>)}
+          {djs.map(({ slug, name }) => <option value={slug}>{name}</option>)}
         </select>
       </label>
       <label>
@@ -44,33 +38,24 @@ const artistOptions = [...artists].sort((a, b) => a[1].localeCompare(b[1]))
     </form>
 
     <div class="archive-meta">
-      <p role="status" aria-live="polite" aria-atomic="true" id="archive-count">{archives.length} {archives.length === 1 ? 'recording' : 'recordings'}</p>
+      <p role="status" aria-live="polite" aria-atomic="true" id="archive-count">{shows.length} {shows.length === 1 ? 'recording' : 'recordings'}</p>
       <button type="button" id="clear-filters" hidden>Clear filters</button>
       <span class="archive-note">From Santa Cruz, with love.</span>
     </div>
 
     <ul class="archive-grid" aria-label="Archived recordings">
-      {archives.map((show) => (
+      {shows.map((show) => (
         <li
           data-search={[show.title, ...show.artists, show.setlist].join(' ')}
           data-artists={JSON.stringify(show.artists.map(getDjSlug))}
         >
-          <Show
-            variant="card"
-            djs={show.artists}
-            title={show.title}
-            date={show.date}
-            setlist={show.setlist}
-            image={show.art}
-            downloadLink={show.download}
-            duration={show.length_text}
-          />
+          <Show show={show} variant="card" />
         </li>
       ))}
     </ul>
-    <div class="empty-state" id="archive-empty" hidden={archives.length > 0}>
-      <h2>{archives.length ? 'Nothing on this frequency.' : 'The collection is on its way.'}</h2>
-      <p>{archives.length ? 'Try another show, DJ, or track, or clear your filters to browse everything.' : 'Check back soon for recordings from Jetty Radio.'}</p>
+    <div class="empty-state" id="archive-empty" hidden={shows.length > 0}>
+      <h2>{shows.length ? 'Nothing on this frequency.' : 'The collection is on its way.'}</h2>
+      <p>{shows.length ? 'Try another show, DJ, or track, or clear your filters to browse everything.' : 'Check back soon for recordings from Jetty Radio.'}</p>
     </div>
     <footer class="archive-footer">Stay curious. Keep listening.</footer>
   </section>

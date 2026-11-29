@@ -2,32 +2,20 @@
 import RouteLinks from '../../components/route-links.astro'
 import Show from '../../components/show.astro'
 import MainLayout from '../../layouts/main-layout.astro'
-import { getDjSlug } from '../../utils'
-import { getArchives } from '../../lib/azuracast/get-archives'
+import { getArchiveIndex } from '../../lib/azuracast/archive-index'
+import type { Show as ShowData } from '../../lib/azuracast/types'
 
 export async function getStaticPaths() {
-    const allShows = await getArchives()
-    const artistSlugs = new Set(
-        allShows.flatMap(({ artists }) => artists.map(getDjSlug)),
-    )
-    return [...artistSlugs].map((slug) => {
-        const shows = allShows.filter((show) =>
-            show.artists.some((artist) => getDjSlug(artist) === slug),
-        )
+    const { djs } = await getArchiveIndex()
+    return djs.map(({ slug, name, shows }) => ({
+        params: { slug },
+        props: { dj: name, shows },
+    }))
+}
 
-        shows.sort((a, b) => (b.date > a.date ? 1 : -1))
-        return {
-            params: {
-                slug,
-            },
-            props: {
-                shows,
-                dj: shows[0]
-                    ? shows[0].artists.find((v) => getDjSlug(v) === slug)
-                    : slug,
-            },
-        }
-    })
+interface Props {
+    dj: string
+    shows: ShowData[]
 }
 
 const { shows, dj } = Astro.props
@@ -38,14 +26,7 @@ const { shows, dj } = Astro.props
   <RouteLinks label="Explore Jetty" links={[{"href": "/archive", "label": "All archives"}, {"href": "/schedule", "label": "Upcoming shows"}]} />
     {
         shows.map((show) => (
-            <Show
-                djs={show.artists}
-                title={show.title}
-                date={show.date}
-                setlist={show.setlist}
-                image={show.art}
-                downloadLink={show.download}
-            />
+            <Show show={show} />
         ))
     }
 </MainLayout>

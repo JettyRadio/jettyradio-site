@@ -38,7 +38,7 @@ You're able to create subroutes by placing files in folders, so `pages/events/in
 
 
 You can also create "dynamic" routes. This lets us create many pages based on a set of rules or some data, so we don't have to create every page ourself. 
-We're doing this now with `pages/dj/[slug].astro`. In that file, we take the list of all shows (at `src/allShows.js`) and create a list of every unique DJ name, which Astro uses to create individual pages for, listing only the archived shows for that DJ. 
+We do this with `pages/dj/[slug].astro` and `pages/episode/[slug].astro`. Archive data is loaded from AzuraCast through `getArchiveIndex()` in `src/lib/azuracast/archive-index.ts`. The DJ route creates a page for every unique artist name; the episode route creates one page per archived file using its `unique_id`.
 
 
 #### `src/layouts`
@@ -59,16 +59,10 @@ While `.astro` files work great for plain HTML and CSS, we can also use it to cr
 
 For example, our archives page consists of images, titles, dates, setlists, and download links. If we wanted to add a class to the title, we'd have to make the same update over 30 times. By decoupling the show data, we can pass it into a general purpose `<Show>` component (`at src/components/show.astro`) like this
 ```html
-<Show
-    dj={show.dj}
-    title={show.title}
-    date={show.date}
-    setlist={show.setlist}
-    image={show.image}
-    downloadLink={show.downloadLink}
-/>
+<Show show={show} />
+<Show show={show} variant="card" />
 ```
-We only have to make changes to the `<Show>` component and it will be reflected in every instance of it. 
+The metadata and setlist components are shared with episode pages through `show-details.astro` and `setlist.astro`. We only have to make changes to these components and they will be reflected everywhere they are used.
 
 
 #### `src/public` 

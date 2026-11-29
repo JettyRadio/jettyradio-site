@@ -7,7 +7,7 @@ import { Show, UserButton } from '@clerk/astro/components';
 interface Props { backstage?: boolean }
 const { backstage = false } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const current = (href: string) => siteFlowEnabled && (path === href || href === '/archive' && path.startsWith('/dj/')) ? 'page' : undefined;
+const current = (href: string) => siteFlowEnabled && (path === href || href === '/archive' && (path.startsWith('/dj/') || path.startsWith('/episode/'))) ? 'page' : undefined;
 ---
 
 <style>
